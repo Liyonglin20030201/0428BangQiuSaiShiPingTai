@@ -68,3 +68,7 @@ export function assignRole(id, roleId) {
     params: { roleId }
   })
 }
+
+export function logout() {
+  return Promise.resolve({ code: 200, message: '退出成功' })
+}

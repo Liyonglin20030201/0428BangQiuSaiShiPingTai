@@ -32,7 +32,9 @@ public class AuthController {
     @PostMapping("/register")
     public Result<Void> register(@Valid @RequestBody RegisterDTO registerDTO) {
         sysUserService.register(registerDTO);
-        return Result.success("注册成功", null);
+        Result<Void> result = Result.success();
+        result.setMessage("注册成功");
+        return result;
     }
     
     @GetMapping("/roles")

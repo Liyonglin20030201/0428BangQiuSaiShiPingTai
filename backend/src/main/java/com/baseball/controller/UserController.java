@@ -25,7 +25,7 @@ public class UserController {
     
     @GetMapping("/page")
     @PreAuthorize("hasRole('ADMIN')")
-    public Result<Page<UserVO>> getUserPage(
+    public Result<List<UserVO>> getUserPage(
             @RequestParam(defaultValue = "1") Integer current,
             @RequestParam(defaultValue = "10") Integer size,
             @RequestParam(required = false) String keyword,
