@@ -38,6 +38,8 @@ public class PlayerRegistration implements Serializable {
 
     private String email;
 
+    private Long userId;
+
     private LocalDate birthDate;
 
     private Integer height;
@@ -49,6 +51,10 @@ public class PlayerRegistration implements Serializable {
     private String healthCertUrl;
 
     private String insuranceUrl;
+
+    private String attachmentUrls;
+
+    private String storagePaths;
 
     private Integer isCaptain;
 

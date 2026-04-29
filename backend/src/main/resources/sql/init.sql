@@ -700,10 +700,14 @@ CREATE TABLE IF NOT EXISTS team_registration (
     coach_name VARCHAR(50) COMMENT '主教练姓名',
     coach_phone VARCHAR(20) COMMENT '主教练电话',
     coach_email VARCHAR(100) COMMENT '主教练邮箱',
+    coach_id BIGINT COMMENT '主教练关联的用户ID',
     qualification_certificates TEXT COMMENT '资质证明文件(JSON格式)',
+    attachment_urls TEXT COMMENT '附件URL列表(JSON格式)',
+    storage_paths TEXT COMMENT '文件存储路径(JSON格式)',
     player_count INT DEFAULT 0 COMMENT '报名球员数',
     min_players INT DEFAULT 15 COMMENT '最少球员数',
     max_players INT DEFAULT 25 COMMENT '最多球员数',
+    team_id BIGINT COMMENT '审核通过后关联的正式球队ID',
     status TINYINT DEFAULT 0 COMMENT '状态 0:草稿 1:待审核 2:已通过 3:已驳回 4:需补充材料',
     submit_time DATETIME COMMENT '提交时间',
     review_time DATETIME COMMENT '审核时间',
@@ -717,7 +721,9 @@ CREATE TABLE IF NOT EXISTS team_registration (
     deleted TINYINT DEFAULT 0 COMMENT '是否删除 0:否 1:是',
     INDEX idx_season_id (season_id),
     INDEX idx_status (status),
-    INDEX idx_team_name (team_name)
+    INDEX idx_team_name (team_name),
+    INDEX idx_team_id (team_id),
+    INDEX idx_coach_id (coach_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='球队报名申请表';
 
 -- 球员报名记录表
@@ -732,12 +738,15 @@ CREATE TABLE IF NOT EXISTS player_registration (
     id_card VARCHAR(50) COMMENT '身份证号',
     phone VARCHAR(20) COMMENT '手机号',
     email VARCHAR(100) COMMENT '邮箱',
+    user_id BIGINT COMMENT '球员关联的用户ID',
     birth_date DATE COMMENT '出生日期',
     height INT COMMENT '身高(cm)',
     weight INT COMMENT '体重(kg)',
     id_card_url VARCHAR(500) COMMENT '身份证照片URL',
     health_cert_url VARCHAR(500) COMMENT '健康证明URL',
     insurance_url VARCHAR(500) COMMENT '保险证明URL',
+    attachment_urls TEXT COMMENT '附件URL列表(JSON格式)',
+    storage_paths TEXT COMMENT '文件存储路径(JSON格式)',
     is_captain TINYINT DEFAULT 0 COMMENT '是否队长 0:否 1:是',
     status TINYINT DEFAULT 0 COMMENT '状态 0:草稿 1:待审核 2:已通过 3:已驳回',
     review_comment TEXT COMMENT '审核意见',
@@ -749,7 +758,8 @@ CREATE TABLE IF NOT EXISTS player_registration (
     INDEX idx_team_registration_id (team_registration_id),
     INDEX idx_season_id (season_id),
     INDEX idx_player_id (player_id),
-    INDEX idx_status (status)
+    INDEX idx_status (status),
+    INDEX idx_user_id (user_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='球员报名记录表';
 
 -- 报名审核历史表

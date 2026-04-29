@@ -33,13 +33,21 @@ public class TeamRegistration implements Serializable {
 
     private String coachEmail;
 
+    private Long coachId;
+
     private String qualificationCertificates;
+
+    private String attachmentUrls;
+
+    private String storagePaths;
 
     private Integer playerCount;
 
     private Integer minPlayers;
 
     private Integer maxPlayers;
+
+    private Long teamId;
 
     private Integer status;
 
