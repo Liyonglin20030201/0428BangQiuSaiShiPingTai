@@ -606,3 +606,289 @@ INSERT INTO video_category (category_name, category_code, description, parent_id
 ('进攻战术', 'OFFENSE', '进攻战术分析', 4, 1),
 ('防守战术', 'DEFENSE', '防守战术分析', 4, 2),
 ('投球策略', 'PITCHING', '投球策略分析', 4, 3);
+
+-- ==================== 智能消息通知中心模块 ====================
+
+-- 消息模板表
+CREATE TABLE IF NOT EXISTS message_template (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '模板ID',
+    template_code VARCHAR(100) NOT NULL UNIQUE COMMENT '模板编码',
+    template_name VARCHAR(200) NOT NULL COMMENT '模板名称',
+    message_type TINYINT NOT NULL COMMENT '消息类型 0:赛程变更 1:比分更新 2:新闻发布 3:报名审核 4:裁判指派 5:系统通知',
+    channel_type TINYINT NOT NULL COMMENT '渠道类型 0:站内消息 1:邮件 2:短信',
+    subject_template VARCHAR(500) COMMENT '标题模板',
+    content_template TEXT COMMENT '内容模板',
+    variables VARCHAR(500) COMMENT '可用变量(JSON格式)',
+    is_enabled TINYINT DEFAULT 1 COMMENT '是否启用 0:禁用 1:启用',
+    create_time DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    deleted TINYINT DEFAULT 0 COMMENT '是否删除 0:否 1:是',
+    INDEX idx_template_code (template_code),
+    INDEX idx_message_type (message_type)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='消息模板表';
+
+-- 站内消息表
+CREATE TABLE IF NOT EXISTS message (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '消息ID',
+    user_id BIGINT NOT NULL COMMENT '接收用户ID',
+    message_type TINYINT NOT NULL COMMENT '消息类型 0:赛程变更 1:比分更新 2:新闻发布 3:报名审核 4:裁判指派 5:系统通知',
+    title VARCHAR(200) NOT NULL COMMENT '消息标题',
+    content TEXT COMMENT '消息内容',
+    related_type TINYINT COMMENT '关联类型 0:赛程 1:比赛 2:球队 3:球员 4:裁判',
+    related_id BIGINT COMMENT '关联ID',
+    is_read TINYINT DEFAULT 0 COMMENT '是否已读 0:未读 1:已读',
+    is_important TINYINT DEFAULT 0 COMMENT '是否重要 0:普通 1:重要',
+    send_time DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '发送时间',
+    read_time DATETIME COMMENT '阅读时间',
+    create_time DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    deleted TINYINT DEFAULT 0 COMMENT '是否删除 0:否 1:是',
+    INDEX idx_user_id (user_id),
+    INDEX idx_message_type (message_type),
+    INDEX idx_send_time (send_time),
+    INDEX idx_is_read (is_read)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='站内消息表';
+
+-- 消息发送记录表
+CREATE TABLE IF NOT EXISTS message_send_record (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '记录ID',
+    message_id BIGINT COMMENT '消息ID',
+    template_code VARCHAR(100) COMMENT '模板编码',
+    user_id BIGINT NOT NULL COMMENT '接收用户ID',
+    channel_type TINYINT NOT NULL COMMENT '渠道类型 0:站内消息 1:邮件 2:短信',
+    target_address VARCHAR(200) COMMENT '目标地址(邮箱/手机号)',
+    title VARCHAR(500) COMMENT '消息标题',
+    content TEXT COMMENT '消息内容',
+    send_status TINYINT DEFAULT 0 COMMENT '发送状态 0:待发送 1:发送成功 2:发送失败',
+    send_time DATETIME COMMENT '发送时间',
+    fail_reason VARCHAR(500) COMMENT '失败原因',
+    retry_count INT DEFAULT 0 COMMENT '重试次数',
+    create_time DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    deleted TINYINT DEFAULT 0 COMMENT '是否删除 0:否 1:是',
+    INDEX idx_user_id (user_id),
+    INDEX idx_channel_type (channel_type),
+    INDEX idx_send_status (send_status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='消息发送记录表';
+
+-- 用户通知设置表
+CREATE TABLE IF NOT EXISTS notification_setting (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '设置ID',
+    user_id BIGINT NOT NULL COMMENT '用户ID',
+    message_type TINYINT NOT NULL COMMENT '消息类型 0:赛程变更 1:比分更新 2:新闻发布 3:报名审核 4:裁判指派 5:系统通知',
+    channel_site TINYINT DEFAULT 1 COMMENT '站内消息 0:关闭 1:开启',
+    channel_email TINYINT DEFAULT 0 COMMENT '邮件通知 0:关闭 1:开启',
+    channel_sms TINYINT DEFAULT 0 COMMENT '短信通知 0:关闭 1:开启',
+    quiet_start TIME COMMENT '免打扰开始时间',
+    quiet_end TIME COMMENT '免打扰结束时间',
+    create_time DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    deleted TINYINT DEFAULT 0 COMMENT '是否删除 0:否 1:是',
+    UNIQUE KEY uk_user_message_type (user_id, message_type),
+    INDEX idx_user_id (user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户通知设置表';
+
+-- ==================== 球队与球员报名审核系统模块 ====================
+
+-- 球队报名申请表
+CREATE TABLE IF NOT EXISTS team_registration (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '申请ID',
+    season_id BIGINT NOT NULL COMMENT '赛季ID',
+    team_name VARCHAR(100) NOT NULL COMMENT '球队名称',
+    team_logo VARCHAR(500) COMMENT '球队LOGO',
+    city VARCHAR(50) COMMENT '所在城市',
+    coach_name VARCHAR(50) COMMENT '主教练姓名',
+    coach_phone VARCHAR(20) COMMENT '主教练电话',
+    coach_email VARCHAR(100) COMMENT '主教练邮箱',
+    qualification_certificates TEXT COMMENT '资质证明文件(JSON格式)',
+    player_count INT DEFAULT 0 COMMENT '报名球员数',
+    min_players INT DEFAULT 15 COMMENT '最少球员数',
+    max_players INT DEFAULT 25 COMMENT '最多球员数',
+    status TINYINT DEFAULT 0 COMMENT '状态 0:草稿 1:待审核 2:已通过 3:已驳回 4:需补充材料',
+    submit_time DATETIME COMMENT '提交时间',
+    review_time DATETIME COMMENT '审核时间',
+    review_by BIGINT COMMENT '审核人ID',
+    review_comment TEXT COMMENT '审核意见',
+    registration_deadline DATETIME COMMENT '报名截止时间',
+    certificate_number VARCHAR(100) COMMENT '参赛证件编号',
+    certificate_url VARCHAR(500) COMMENT '电子参赛证明URL',
+    create_time DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    deleted TINYINT DEFAULT 0 COMMENT '是否删除 0:否 1:是',
+    INDEX idx_season_id (season_id),
+    INDEX idx_status (status),
+    INDEX idx_team_name (team_name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='球队报名申请表';
+
+-- 球员报名记录表
+CREATE TABLE IF NOT EXISTS player_registration (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '报名ID',
+    team_registration_id BIGINT NOT NULL COMMENT '球队报名ID',
+    season_id BIGINT NOT NULL COMMENT '赛季ID',
+    player_id BIGINT COMMENT '球员ID',
+    player_name VARCHAR(50) NOT NULL COMMENT '球员姓名',
+    player_number INT COMMENT '球衣号码',
+    position VARCHAR(50) COMMENT '场上位置',
+    id_card VARCHAR(50) COMMENT '身份证号',
+    phone VARCHAR(20) COMMENT '手机号',
+    email VARCHAR(100) COMMENT '邮箱',
+    birth_date DATE COMMENT '出生日期',
+    height INT COMMENT '身高(cm)',
+    weight INT COMMENT '体重(kg)',
+    id_card_url VARCHAR(500) COMMENT '身份证照片URL',
+    health_cert_url VARCHAR(500) COMMENT '健康证明URL',
+    insurance_url VARCHAR(500) COMMENT '保险证明URL',
+    is_captain TINYINT DEFAULT 0 COMMENT '是否队长 0:否 1:是',
+    status TINYINT DEFAULT 0 COMMENT '状态 0:草稿 1:待审核 2:已通过 3:已驳回',
+    review_comment TEXT COMMENT '审核意见',
+    certificate_number VARCHAR(100) COMMENT '参赛证件编号',
+    certificate_url VARCHAR(500) COMMENT '电子参赛证明URL',
+    create_time DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    deleted TINYINT DEFAULT 0 COMMENT '是否删除 0:否 1:是',
+    INDEX idx_team_registration_id (team_registration_id),
+    INDEX idx_season_id (season_id),
+    INDEX idx_player_id (player_id),
+    INDEX idx_status (status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='球员报名记录表';
+
+-- 报名审核历史表
+CREATE TABLE IF NOT EXISTS registration_audit_log (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '日志ID',
+    registration_type TINYINT NOT NULL COMMENT '报名类型 0:球队 1:球员',
+    registration_id BIGINT NOT NULL COMMENT '报名ID',
+    action TINYINT NOT NULL COMMENT '操作类型 0:提交 1:通过 2:驳回 3:要求补充材料 4:撤回',
+    audit_by BIGINT COMMENT '审核人ID(可为空，系统操作时为空)',
+    audit_comment TEXT COMMENT '审核意见/操作说明',
+    create_time DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    INDEX idx_registration (registration_type, registration_id),
+    INDEX idx_action (action),
+    INDEX idx_audit_by (audit_by)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='报名审核历史表';
+
+-- ==================== 裁判指派与绩效评估模块 ====================
+
+-- 裁判信息扩展表
+CREATE TABLE IF NOT EXISTS referee_info (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '裁判信息ID',
+    user_id BIGINT NOT NULL COMMENT '用户ID',
+    referee_level TINYINT DEFAULT 1 COMMENT '裁判等级 1:初级 2:中级 3:高级 4:国家级 5:国际级',
+    license_number VARCHAR(50) COMMENT '裁判证书编号',
+    license_issue_date DATE COMMENT '证书颁发日期',
+    license_expire_date DATE COMMENT '证书到期日期',
+    specialty VARCHAR(200) COMMENT '专长类型(如:主审、垒审、一垒审等，逗号分隔)',
+    availability_status TINYINT DEFAULT 1 COMMENT '可用状态 0:不可用 1:可用 2:暂休',
+    unavailable_reason VARCHAR(200) COMMENT '不可用原因',
+    unavailable_start DATE COMMENT '不可用开始日期',
+    unavailable_end DATE COMMENT '不可用结束日期',
+    total_games INT DEFAULT 0 COMMENT '执法总场次',
+    this_season_games INT DEFAULT 0 COMMENT '本赛季执法场次',
+    avg_score DECIMAL(3,2) DEFAULT 5.00 COMMENT '平均评分(1-10)',
+    ranking INT COMMENT '排名',
+    create_time DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    deleted TINYINT DEFAULT 0 COMMENT '是否删除 0:否 1:是',
+    UNIQUE KEY uk_user_id (user_id),
+    INDEX idx_referee_level (referee_level),
+    INDEX idx_availability_status (availability_status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='裁判信息扩展表';
+
+-- 裁判指派表
+CREATE TABLE IF NOT EXISTS referee_assignment (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '指派ID',
+    schedule_id BIGINT NOT NULL COMMENT '赛程ID',
+    referee_id BIGINT NOT NULL COMMENT '裁判ID',
+    role_type TINYINT NOT NULL COMMENT '角色类型 0:主审 1:一垒审 2:二垒审 3:三垒审 4:左线审 5:右线审 6:回放审',
+    role_name VARCHAR(50) COMMENT '角色名称',
+    assign_time DATETIME COMMENT '指派时间',
+    assign_by BIGINT COMMENT '指派人ID',
+    status TINYINT DEFAULT 0 COMMENT '状态 0:待确认 1:已确认 2:已拒绝 3:已取消',
+    confirm_time DATETIME COMMENT '确认时间',
+    reject_reason VARCHAR(500) COMMENT '拒绝原因',
+    create_time DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    deleted TINYINT DEFAULT 0 COMMENT '是否删除 0:否 1:是',
+    INDEX idx_schedule_id (schedule_id),
+    INDEX idx_referee_id (referee_id),
+    INDEX idx_status (status),
+    INDEX idx_role_type (role_type)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='裁判指派表';
+
+-- 裁判指派冲突检测表
+CREATE TABLE IF NOT EXISTS referee_conflict (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '冲突ID',
+    referee_id BIGINT NOT NULL COMMENT '裁判ID',
+    schedule_id_1 BIGINT NOT NULL COMMENT '赛程1 ID',
+    schedule_id_2 BIGINT NOT NULL COMMENT '赛程2 ID',
+    conflict_type TINYINT NOT NULL COMMENT '冲突类型 0:时间重叠 1:连续执法疲劳 2:球队利益冲突',
+    conflict_level TINYINT DEFAULT 1 COMMENT '冲突级别 1:轻微 2:中等 3:严重',
+    is_resolved TINYINT DEFAULT 0 COMMENT '是否已解决 0:未解决 1:已解决',
+    resolve_method VARCHAR(500) COMMENT '解决方式',
+    create_time DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    deleted TINYINT DEFAULT 0 COMMENT '是否删除 0:否 1:是',
+    INDEX idx_referee_id (referee_id),
+    INDEX idx_conflict_type (conflict_type),
+    INDEX idx_is_resolved (is_resolved)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='裁判指派冲突检测表';
+
+-- 裁判绩效评估表
+CREATE TABLE IF NOT EXISTS referee_evaluation (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '评估ID',
+    schedule_id BIGINT NOT NULL COMMENT '赛程ID',
+    referee_id BIGINT NOT NULL COMMENT '裁判ID',
+    assignment_id BIGINT COMMENT '指派ID',
+    evaluator_type TINYINT NOT NULL COMMENT '评估者类型 0:技术代表 1:主队教练 2:客队教练 3:系统自动评估',
+    evaluator_id BIGINT COMMENT '评估者ID(系统评估时为空)',
+    overall_score DECIMAL(3,1) NOT NULL COMMENT '综合评分(1-10)',
+    accuracy_score DECIMAL(3,1) COMMENT '判罚准确率评分',
+    positioning_score DECIMAL(3,1) COMMENT '站位评分',
+    communication_score DECIMAL(3,1) COMMENT '沟通协调评分',
+    rule_mastery_score DECIMAL(3,1) COMMENT '规则掌握评分',
+    key_call_accuracy INT COMMENT '关键判罚正确次数',
+    key_call_total INT COMMENT '关键判罚总次数',
+    controversial_calls INT DEFAULT 0 COMMENT '争议判罚次数',
+    comment TEXT COMMENT '评估意见',
+    is_key_game TINYINT DEFAULT 0 COMMENT '是否关键比赛',
+    evaluate_time DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '评估时间',
+    create_time DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    deleted TINYINT DEFAULT 0 COMMENT '是否删除 0:否 1:是',
+    INDEX idx_schedule_id (schedule_id),
+    INDEX idx_referee_id (referee_id),
+    INDEX idx_evaluator_type (evaluator_type),
+    INDEX idx_evaluate_time (evaluate_time)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='裁判绩效评估表';
+
+-- 裁判智能推荐记录表
+CREATE TABLE IF NOT EXISTS referee_recommendation (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '推荐ID',
+    schedule_id BIGINT NOT NULL COMMENT '赛程ID',
+    referee_id BIGINT NOT NULL COMMENT '裁判ID',
+    role_type TINYINT NOT NULL COMMENT '角色类型',
+    recommendation_score DECIMAL(5,2) NOT NULL COMMENT '推荐分数',
+    reason VARCHAR(500) COMMENT '推荐理由',
+    factors TEXT COMMENT '评分因素(JSON格式)',
+    is_selected TINYINT DEFAULT 0 COMMENT '是否被选中',
+    create_time DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    INDEX idx_schedule_id (schedule_id),
+    INDEX idx_referee_id (referee_id),
+    INDEX idx_recommendation_score (recommendation_score)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='裁判智能推荐记录表';
+
+-- ==================== 初始化数据 ====================
+
+-- 初始化消息模板
+INSERT INTO message_template (template_code, template_name, message_type, channel_type, subject_template, content_template, variables) VALUES 
+('SCHEDULE_CHANGE_SITE', '赛程变更-站内消息', 0, 0, '赛程变更通知', '您关注的比赛{matchName}时间/场地已变更：{changeDetails}。\n原时间：{oldTime}\n新时间：{newTime}\n原场地：{oldVenue}\n新场地：{newVenue}', 'matchName,changeDetails,oldTime,newTime,oldVenue,newVenue'),
+('SCHEDULE_CHANGE_EMAIL', '赛程变更-邮件', 0, 1, '【棒球赛事平台】赛程变更通知', '<p>尊敬的用户：</p><p>您关注的比赛<strong>{matchName}</strong>时间/场地已变更。</p><table border="1" cellpadding="5" style="border-collapse:collapse;"><tr><th>项目</th><th>原信息</th><th>新信息</th></tr><tr><td>时间</td><td>{oldTime}</td><td>{newTime}</td></tr><tr><td>场地</td><td>{oldVenue}</td><td>{newVenue}</td></tr></table><p>变更说明：{changeDetails}</p><p>请及时调整您的安排。</p>', 'matchName,changeDetails,oldTime,newTime,oldVenue,newVenue'),
+('SCORE_UPDATE_SITE', '比分更新-站内消息', 1, 0, '比赛比分更新', '比赛{matchName}比分已更新：\n{homeTeam} {homeScore} : {awayScore} {awayTeam}\n比赛状态：{gameStatus}', 'matchName,homeTeam,homeScore,awayScore,awayTeam,gameStatus'),
+('REGISTRATION_APPROVED_SITE', '报名审核通过-站内消息', 3, 0, '报名审核通过', '恭喜！您的{registrationType}报名申请已通过审核。\n报名名称：{registrationName}\n赛季：{seasonName}\n请及时登录系统查看详情。', 'registrationType,registrationName,seasonName'),
+('REGISTRATION_REJECTED_SITE', '报名审核驳回-站内消息', 3, 0, '报名审核驳回', '您的{registrationType}报名申请未能通过审核。\n报名名称：{registrationName}\n审核意见：{reviewComment}\n请根据审核意见修改后重新提交。', 'registrationType,registrationName,reviewComment'),
+('REFEREE_ASSIGNMENT_SITE', '裁判指派-站内消息', 4, 0, '裁判指派通知', '您已被指派为比赛{matchName}的{roleName}。\n比赛时间：{gameTime}\n比赛场地：{gameVenue}\n请准时到场执法。', 'matchName,roleName,gameTime,gameVenue'),
+('SYSTEM_NOTIFICATION_SITE', '系统通知-站内消息', 5, 0, '{title}', '{content}', 'title,content');
+
+-- 初始化用户通知设置默认配置（创建用户时可批量创建）
+-- 裁判等级枚举值说明：1:初级 2:中级 3:高级 4:国家级 5:国际级
+-- 消息类型枚举值说明：0:赛程变更 1:比分更新 2:新闻发布 3:报名审核 4:裁判指派 5:系统通知
+-- 渠道类型枚举值说明：0:站内消息 1:邮件 2:短信
