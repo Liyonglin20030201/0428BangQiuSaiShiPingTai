@@ -18,4 +18,26 @@ public interface HeatmapDataService extends IService<HeatmapData> {
     List<Map<String, Object>> getAggregatedHeatmap(Long teamId, Long playerId, Long seasonId, Integer heatmapType);
     
     void batchAddHeatmapData(List<HeatmapData> dataList);
+    
+    void generateHeatmapFromGame(Long scheduleId);
+    
+    void generateHeatmapFromSeason(Long seasonId, Integer heatmapType);
+    
+    void generateHeatmapFromPlayer(Long playerId, Long seasonId, Integer heatmapType);
+    
+    void generateBatterHeatmap(Long playerId, Long seasonId);
+    
+    void generatePitcherHeatmap(Long playerId, Long seasonId);
+    
+    void generateDefenseHeatmap(Long teamId, Long seasonId);
+    
+    void generateBaseRunningHeatmap(Long playerId, Long seasonId);
+    
+    List<HeatmapData> calculateHeatmapPointsFromStats(
+            Long teamId, Long playerId, Long seasonId, Integer heatmapType,
+            Map<String, Object> statsData);
+    
+    void regenerateAllHeatmaps(Long seasonId);
+    
+    Map<String, Object> getHeatmapGenerationStatus(Long seasonId);
 }

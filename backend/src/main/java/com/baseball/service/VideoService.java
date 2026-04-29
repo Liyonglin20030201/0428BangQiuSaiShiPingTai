@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.extension.service.IService;
 import com.baseball.entity.Video;
 
 import java.util.List;
+import java.util.Map;
 
 public interface VideoService extends IService<Video> {
     
@@ -31,4 +32,20 @@ public interface VideoService extends IService<Video> {
     void unpublishVideo(Long videoId);
     
     void deleteVideo(Long videoId);
+    
+    List<Video> getAngleVideos(Long videoId);
+    
+    List<Video> getAngleVideosByMaster(Long masterVideoId);
+    
+    Video addAngleVideo(Video angleVideo, Long masterVideoId);
+    
+    void associateAngleVideos(Long masterVideoId, List<Long> angleVideoIds);
+    
+    void disassociateAngleVideo(Long angleVideoId);
+    
+    Map<String, List<Video>> getVideoWithAngles(Long videoId);
+    
+    List<String> getAvailableAngleTypes();
+    
+    Video createMasterVideo(Video video, Long userId);
 }

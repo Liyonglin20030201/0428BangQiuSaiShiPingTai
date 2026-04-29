@@ -255,4 +255,63 @@ public class VideoController {
         videoTacticalMarkerService.togglePublic(markerId, loginUser.getUser().getId());
         return Result.success();
     }
+
+    @GetMapping("/{videoId}/angles")
+    public Result<List<Video>> getAngleVideos(@PathVariable Long videoId) {
+        List<Video> angles = videoService.getAngleVideos(videoId);
+        return Result.success(angles);
+    }
+
+    @GetMapping("/master/{masterVideoId}/angles")
+    public Result<List<Video>> getAngleVideosByMaster(@PathVariable Long masterVideoId) {
+        List<Video> angles = videoService.getAngleVideosByMaster(masterVideoId);
+        return Result.success(angles);
+    }
+
+    @GetMapping("/{videoId}/with-angles")
+    public Result<Map<String, List<Video>>> getVideoWithAngles(@PathVariable Long videoId) {
+        Map<String, List<Video>> result = videoService.getVideoWithAngles(videoId);
+        return Result.success(result);
+    }
+
+    @GetMapping("/angle-types")
+    public Result<List<String>> getAvailableAngleTypes() {
+        List<String> types = videoService.getAvailableAngleTypes();
+        return Result.success(types);
+    }
+
+    @PostMapping("/master")
+    @PreAuthorize("hasAnyRole('ADMIN','REFEREE')")
+    public Result<Video> createMasterVideo(
+            @RequestBody Video video,
+            @AuthenticationPrincipal LoginUser loginUser) {
+        Video created = videoService.createMasterVideo(video, loginUser.getUser().getId());
+        return Result.success("主视频创建成功", created);
+    }
+
+    @PostMapping("/master/{masterVideoId}/angles")
+    @PreAuthorize("hasAnyRole('ADMIN','REFEREE')")
+    public Result<Video> addAngleVideo(
+            @PathVariable Long masterVideoId,
+            @RequestBody Video angleVideo,
+            @AuthenticationPrincipal LoginUser loginUser) {
+        Video created = videoService.addAngleVideo(angleVideo, masterVideoId);
+        return Result.success("角度视频添加成功", created);
+    }
+
+    @PostMapping("/master/{masterVideoId}/associate")
+    @PreAuthorize("hasAnyRole('ADMIN','REFEREE')")
+    public Result<Void> associateAngleVideos(
+            @PathVariable Long masterVideoId,
+            @RequestBody List<Long> angleVideoIds) {
+        videoService.associateAngleVideos(masterVideoId, angleVideoIds);
+        return Result.success();
+    }
+
+    @DeleteMapping("/angles/{angleVideoId}")
+    @PreAuthorize("hasAnyRole('ADMIN','REFEREE')")
+    public Result<Void> disassociateAngleVideo(@PathVariable Long angleVideoId) {
+        videoService.disassociateAngleVideo(angleVideoId);
+        return Result.success();
+    }
 }

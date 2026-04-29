@@ -31,6 +31,10 @@ public class Video extends BaseEntity {
     
     private Long playerId;
     
+    private Long masterVideoId;
+    
+    private String angleType;
+    
     private String videoUrl;
     
     private String thumbnailUrl;

@@ -479,6 +479,8 @@ CREATE TABLE IF NOT EXISTS video (
     competition_id BIGINT COMMENT '赛事ID',
     team_id BIGINT COMMENT '关联球队ID(可空)',
     player_id BIGINT COMMENT '关联球员ID(可空)',
+    master_video_id BIGINT COMMENT '主视频ID(用于多角度视频关联，null表示主视频)',
+    angle_type VARCHAR(50) COMMENT '角度类型(如:主视角、慢动作、俯视、球员视角、特写视角等)',
     video_url VARCHAR(500) NOT NULL COMMENT '视频URL',
     thumbnail_url VARCHAR(500) COMMENT '缩略图URL',
     duration INT COMMENT '视频时长(秒)',
@@ -499,7 +501,8 @@ CREATE TABLE IF NOT EXISTS video (
     INDEX idx_schedule_id (schedule_id),
     INDEX idx_season_id (season_id),
     INDEX idx_video_type (video_type),
-    INDEX idx_upload_time (upload_time)
+    INDEX idx_upload_time (upload_time),
+    INDEX idx_master_video_id (master_video_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='视频主表';
 
 -- 视频片段表（用于多角度回放和精彩片段）

@@ -14,9 +14,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 @RestController
 @RequestMapping("/api/dashboard")
@@ -190,5 +190,276 @@ public class DashboardController {
             @RequestParam(required = false) Integer heatmapType) {
         List<Map<String, Object>> aggregated = heatmapDataService.getAggregatedHeatmap(teamId, playerId, seasonId, heatmapType);
         return Result.success(aggregated);
+    }
+
+    @GetMapping("/charts/team-win-rate-trend")
+    public Result<Map<String, Object>> getTeamWinRateTrendChart(
+            @RequestParam Long teamId,
+            @RequestParam(required = false) Long seasonId) {
+        List<TeamStats> trendList = teamStatsService.getWinRateTrend(teamId, seasonId);
+        
+        List<String> xAxisData = new ArrayList<>();
+        List<BigDecimal> winRateData = new ArrayList<>();
+        List<Integer> winsData = new ArrayList<>();
+        List<Integer> lossesData = new ArrayList<>();
+        
+        for (TeamStats stats : trendList) {
+            xAxisData.add(stats.getCreateTime() != null ? stats.getCreateTime().toString() : "");
+            winRateData.add(stats.getWinRate());
+            winsData.add(stats.getWins());
+            lossesData.add(stats.getLosses());
+        }
+        
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("xAxisData", xAxisData);
+        result.put("winRateData", winRateData);
+        result.put("winsData", winsData);
+        result.put("lossesData", lossesData);
+        
+        return Result.success(result);
+    }
+
+    @GetMapping("/charts/batting-rank")
+    public Result<Map<String, Object>> getBattingRankChart(
+            @RequestParam(required = false) Long seasonId,
+            @RequestParam(defaultValue = "10") Integer limit) {
+        List<PlayerStats> statsList = playerStatsService.getBattingRank(seasonId, limit);
+        
+        List<String> xAxisData = new ArrayList<>();
+        List<BigDecimal> battingAvgData = new ArrayList<>();
+        List<Integer> hitsData = new ArrayList<>();
+        List<Integer> homeRunsData = new ArrayList<>();
+        List<Integer> rbiData = new ArrayList<>();
+        
+        for (PlayerStats stats : statsList) {
+            xAxisData.add(stats.getPlayerId() != null ? "球员" + stats.getPlayerId() : "未知");
+            battingAvgData.add(stats.getBattingAvg());
+            hitsData.add(stats.getHits());
+            homeRunsData.add(stats.getHomeRuns());
+            rbiData.add(stats.getRunsBattedIn());
+        }
+        
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("xAxisData", xAxisData);
+        result.put("battingAvgData", battingAvgData);
+        result.put("hitsData", hitsData);
+        result.put("homeRunsData", homeRunsData);
+        result.put("rbiData", rbiData);
+        
+        return Result.success(result);
+    }
+
+    @GetMapping("/charts/pitching-rank")
+    public Result<Map<String, Object>> getPitchingRankChart(
+            @RequestParam(required = false) Long seasonId,
+            @RequestParam(defaultValue = "10") Integer limit) {
+        List<PlayerStats> statsList = playerStatsService.getPitchingRank(seasonId, limit);
+        
+        List<String> xAxisData = new ArrayList<>();
+        List<BigDecimal> eraData = new ArrayList<>();
+        List<BigDecimal> whipData = new ArrayList<>();
+        List<Integer> strikeoutsData = new ArrayList<>();
+        List<Integer> winsData = new ArrayList<>();
+        List<Integer> savesData = new ArrayList<>();
+        
+        for (PlayerStats stats : statsList) {
+            xAxisData.add(stats.getPlayerId() != null ? "球员" + stats.getPlayerId() : "未知");
+            eraData.add(stats.getEra());
+            whipData.add(stats.getWhip());
+            strikeoutsData.add(stats.getStrikeoutsPitched());
+            winsData.add(stats.getWins());
+            savesData.add(stats.getSaves());
+        }
+        
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("xAxisData", xAxisData);
+        result.put("eraData", eraData);
+        result.put("whipData", whipData);
+        result.put("strikeoutsData", strikeoutsData);
+        result.put("winsData", winsData);
+        result.put("savesData", savesData);
+        
+        return Result.success(result);
+    }
+
+    @GetMapping("/charts/game-score-trend")
+    public Result<Map<String, Object>> getGameScoreTrendChart(
+            @RequestParam Long teamId,
+            @RequestParam(required = false) Long seasonId,
+            @RequestParam(defaultValue = "10") Integer limit) {
+        List<GameTrend> gameList = gameTrendService.getTeamRecentGames(teamId, seasonId, limit);
+        
+        List<String> xAxisData = new ArrayList<>();
+        List<Integer> homeScoreData = new ArrayList<>();
+        List<Integer> awayScoreData = new ArrayList<>();
+        List<Integer> runDiffData = new ArrayList<>();
+        List<Map<String, Object>> resultData = new ArrayList<>();
+        
+        for (GameTrend game : gameList) {
+            xAxisData.add(game.getGameDate() != null ? game.getGameDate().toString() : "");
+            
+            if (game.getHomeTeamId() != null && game.getHomeTeamId().equals(teamId)) {
+                homeScoreData.add(game.getHomeScore());
+                awayScoreData.add(game.getAwayScore());
+                runDiffData.add(game.getHomeScore() - game.getAwayScore());
+            } else {
+                homeScoreData.add(game.getAwayScore());
+                awayScoreData.add(game.getHomeScore());
+                runDiffData.add(game.getAwayScore() - game.getHomeScore());
+            }
+            
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("gameDate", game.getGameDate());
+            item.put("homeTeamId", game.getHomeTeamId());
+            item.put("awayTeamId", game.getAwayTeamId());
+            item.put("homeScore", game.getHomeScore());
+            item.put("awayScore", game.getAwayScore());
+            item.put("isWin", game.getWinningTeamId() != null && game.getWinningTeamId().equals(teamId));
+            resultData.add(item);
+        }
+        
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("xAxisData", xAxisData);
+        result.put("homeScoreData", homeScoreData);
+        result.put("awayScoreData", awayScoreData);
+        result.put("runDiffData", runDiffData);
+        result.put("resultData", resultData);
+        
+        return Result.success(result);
+    }
+
+    @GetMapping("/charts/standings-bar")
+    public Result<Map<String, Object>> getStandingsBarChart(
+            @RequestParam(required = false) Long seasonId) {
+        List<TeamStats> standings = teamStatsService.getStandings(seasonId);
+        
+        List<String> xAxisData = new ArrayList<>();
+        List<Integer> winsData = new ArrayList<>();
+        List<Integer> lossesData = new ArrayList<>();
+        List<BigDecimal> winRateData = new ArrayList<>();
+        List<Integer> runDiffData = new ArrayList<>();
+        
+        for (TeamStats stats : standings) {
+            xAxisData.add(stats.getTeamId() != null ? "球队" + stats.getTeamId() : "未知");
+            winsData.add(stats.getWins());
+            lossesData.add(stats.getLosses());
+            winRateData.add(stats.getWinRate());
+            runDiffData.add(stats.getRunDifference());
+        }
+        
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("xAxisData", xAxisData);
+        result.put("winsData", winsData);
+        result.put("lossesData", lossesData);
+        result.put("winRateData", winRateData);
+        result.put("runDiffData", runDiffData);
+        
+        return Result.success(result);
+    }
+
+    @GetMapping("/charts/player-stats-comparison")
+    public Result<Map<String, Object>> getPlayerStatsComparisonChart(
+            @RequestParam List<Long> playerIds,
+            @RequestParam(required = false) Long seasonId) {
+        List<Map<String, Object>> playerDataList = new ArrayList<>();
+        List<String> playerNames = new ArrayList<>();
+        
+        for (Long playerId : playerIds) {
+            PlayerStats stats = playerStatsService.getPlayerStatsBySeason(playerId, seasonId);
+            if (stats != null) {
+                Map<String, Object> playerStats = new LinkedHashMap<>();
+                playerStats.put("playerId", playerId);
+                playerStats.put("battingAvg", stats.getBattingAvg());
+                playerStats.put("onBasePct", stats.getOnBasePct());
+                playerStats.put("sluggingPct", stats.getSluggingPct());
+                playerStats.put("ops", stats.getOps());
+                playerStats.put("homeRuns", stats.getHomeRuns());
+                playerStats.put("runsBattedIn", stats.getRunsBattedIn());
+                playerStats.put("stolenBases", stats.getStolenBases());
+                playerDataList.add(playerStats);
+                playerNames.add("球员" + playerId);
+            }
+        }
+        
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("playerNames", playerNames);
+        result.put("playerDataList", playerDataList);
+        
+        return Result.success(result);
+    }
+
+    @PostMapping("/heatmap/generate/game/{scheduleId}")
+    @PreAuthorize("hasAnyRole('ADMIN','COACH')")
+    public Result<Void> generateHeatmapFromGame(@PathVariable Long scheduleId) {
+        heatmapDataService.generateHeatmapFromGame(scheduleId);
+        return Result.success();
+    }
+
+    @PostMapping("/heatmap/generate/season/{seasonId}")
+    @PreAuthorize("hasAnyRole('ADMIN','COACH')")
+    public Result<Void> generateHeatmapFromSeason(
+            @PathVariable Long seasonId,
+            @RequestParam(required = false) Integer heatmapType) {
+        heatmapDataService.generateHeatmapFromSeason(seasonId, heatmapType);
+        return Result.success();
+    }
+
+    @PostMapping("/heatmap/generate/player/{playerId}")
+    @PreAuthorize("hasAnyRole('ADMIN','COACH')")
+    public Result<Void> generateHeatmapFromPlayer(
+            @PathVariable Long playerId,
+            @RequestParam(required = false) Long seasonId,
+            @RequestParam(required = false) Integer heatmapType) {
+        heatmapDataService.generateHeatmapFromPlayer(playerId, seasonId, heatmapType);
+        return Result.success();
+    }
+
+    @PostMapping("/heatmap/generate/batter/{playerId}")
+    @PreAuthorize("hasAnyRole('ADMIN','COACH')")
+    public Result<Void> generateBatterHeatmap(
+            @PathVariable Long playerId,
+            @RequestParam(required = false) Long seasonId) {
+        heatmapDataService.generateBatterHeatmap(playerId, seasonId);
+        return Result.success();
+    }
+
+    @PostMapping("/heatmap/generate/pitcher/{playerId}")
+    @PreAuthorize("hasAnyRole('ADMIN','COACH')")
+    public Result<Void> generatePitcherHeatmap(
+            @PathVariable Long playerId,
+            @RequestParam(required = false) Long seasonId) {
+        heatmapDataService.generatePitcherHeatmap(playerId, seasonId);
+        return Result.success();
+    }
+
+    @PostMapping("/heatmap/generate/defense/{teamId}")
+    @PreAuthorize("hasAnyRole('ADMIN','COACH')")
+    public Result<Void> generateDefenseHeatmap(
+            @PathVariable Long teamId,
+            @RequestParam(required = false) Long seasonId) {
+        heatmapDataService.generateDefenseHeatmap(teamId, seasonId);
+        return Result.success();
+    }
+
+    @PostMapping("/heatmap/generate/baserunning/{playerId}")
+    @PreAuthorize("hasAnyRole('ADMIN','COACH')")
+    public Result<Void> generateBaseRunningHeatmap(
+            @PathVariable Long playerId,
+            @RequestParam(required = false) Long seasonId) {
+        heatmapDataService.generateBaseRunningHeatmap(playerId, seasonId);
+        return Result.success();
+    }
+
+    @PostMapping("/heatmap/regenerate/all/{seasonId}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public Result<Void> regenerateAllHeatmaps(@PathVariable Long seasonId) {
+        heatmapDataService.regenerateAllHeatmaps(seasonId);
+        return Result.success();
+    }
+
+    @GetMapping("/heatmap/status/{seasonId}")
+    public Result<Map<String, Object>> getHeatmapGenerationStatus(@PathVariable Long seasonId) {
+        Map<String, Object> status = heatmapDataService.getHeatmapGenerationStatus(seasonId);
+        return Result.success(status);
     }
 }
