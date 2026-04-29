@@ -73,6 +73,24 @@ const routes = [
         name: 'Profile',
         component: () => import('@/views/profile/index.vue'),
         meta: { title: '个人中心', icon: 'UserFilled' }
+      },
+      {
+        path: 'stats',
+        name: 'Stats',
+        component: () => import('@/views/stats/index.vue'),
+        meta: { title: '数据分析', icon: 'DataAnalysis' }
+      },
+      {
+        path: 'injuries',
+        name: 'Injuries',
+        component: () => import('@/views/injuries/index.vue'),
+        meta: { title: '伤病管理', icon: 'MedicineBox', roles: ['ADMIN', 'COACH'] }
+      },
+      {
+        path: 'videos',
+        name: 'Videos',
+        component: () => import('@/views/videos/index.vue'),
+        meta: { title: '视频回放', icon: 'VideoCamera' }
       }
     ]
   }
